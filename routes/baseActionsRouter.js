@@ -1567,7 +1567,8 @@ router.get("/tx-stats", function(req, res, next) {
 
 router.get("/difficulty-history", function(req, res, next) {
 	coreApi.getBlockchainInfo().then(function(getblockchaininfo) {
-		var blockHeights = Array.from({length: global.coinConfig.difficultyAdjustmentBlockOffset}, (_, i) => getblockchaininfo.blocks - i);
+		var historyLength = Math.min(global.coinConfig.difficultyAdjustmentBlockOffset, getblockchaininfo.blocks + 1);
+		var blockHeights = Array.from({length: historyLength}, (_, i) => getblockchaininfo.blocks - i);
 		coreApi.getBlockHeadersByHeight(blockHeights).then(function(blockHeaders) {
 			var data = blockHeaders.map((b, i) => {
 				return {

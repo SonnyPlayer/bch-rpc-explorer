@@ -196,14 +196,16 @@ block endOfBody
 
 			var chunks = [];
 			var blockIndex = blockStart;
-			while (blockIndex > blockStart - count) {
+			while (blockIndex >= 0 && blockIndex > blockStart - count) {
 				var chunk = [];
-				for (var i = blockIndex; (i > (blockIndex - chunkSize) && i > (blockStart - count)); i--) {
+				for (var i = blockIndex; (i > (blockIndex - chunkSize) && i > (blockStart - count) && i >= 0); i--) {
 					chunk.push(i);
 				}
 
 				blockIndex -= chunkSize;
-				chunks.push(chunk);
+				if (chunk.length > 0) {
+					chunks.push(chunk);
+				}
 			}
 
 			console.log(JSON.stringify(chunks));
@@ -279,11 +281,16 @@ block endOfBody
 
 			}).done(function(result) {
 				for (var i = 0; i < result.length; i++) {
-					results.push(result[i]);
+					if (result[i] && result[i].height != null) {
+						results.push(result[i]);
+					}
 				}
 
 				statusCallback(chunkIndex, chunks.length);
 				
+				getBlockData(results, chunks, chunkIndex + 1, statusCallback, finishedCallback);
+			}).fail(function() {
+				statusCallback(chunkIndex, chunks.length);
 				getBlockData(results, chunks, chunkIndex + 1, statusCallback, finishedCallback);
 			});
 		}
@@ -394,10 +401,15 @@ block endOfBody
 						datasets: datasets
 					},
 					options: {
-						// disable all animations
-						animation: { duration: 0 },
-						hover: { animationDuration: 0 },
-						responsiveAnimationDuration: 0,
+						animation: {
+							duration: 900,
+							easing: 'easeOutQuart',
+							onComplete: function() {
+								graph.options.animation.duration = 0;
+							}
+						},
+						hover: { animationDuration: 200 },
+						responsiveAnimationDuration: 300,
 
 						legend: {
 							display: (datasets.length > 1)
