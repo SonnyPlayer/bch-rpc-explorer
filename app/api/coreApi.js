@@ -303,14 +303,35 @@ function getTxCountStats(dataPtCount, blockStart, blockEnd) {
 				blockEnd += getblockchaininfo.blocks;
 			}
 
+			if (blockStart < 0) {
+				blockStart = 0;
+			}
+
+			if (blockEnd < 0) {
+				blockEnd = 0;
+			}
+
+			if (blockEnd > getblockchaininfo.blocks) {
+				blockEnd = getblockchaininfo.blocks;
+			}
+
+			if (blockStart > blockEnd) {
+				blockStart = 0;
+			}
+
+			var maxWindow = Math.max(1, getblockchaininfo.blocks - 1);
 			var chainTxStatsIntervals = [];
+			var span = dataPoints > 1 ? (blockEnd - blockStart) / (dataPoints - 1) : 0;
 			for (var i = 0; i < dataPoints; i++) {
-				chainTxStatsIntervals.push(parseInt(Math.max(10, getblockchaininfo.blocks - blockStart - i * (blockEnd - blockStart) / (dataPoints - 1) - 1)));
+				var windowSize = parseInt(Math.max(1, getblockchaininfo.blocks - blockStart - i * span - 1));
+				chainTxStatsIntervals.push(Math.min(windowSize, maxWindow));
 			}
 
 			var promises = [];
 			for (var i = 0; i < chainTxStatsIntervals.length; i++) {
-				promises.push(getChainTxStats(chainTxStatsIntervals[i]));
+				promises.push(getChainTxStats(chainTxStatsIntervals[i]).catch(function(err) {
+					return err;
+				}));
 			}
 
 			Promise.all(promises).then(function(results) {
